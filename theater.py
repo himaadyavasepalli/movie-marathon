@@ -3,6 +3,7 @@
 # Work in order: Level 1 first, then 2, 3, 4, 5. Run "python check.py" any time.
 #
 # My plan:
+# Find each "O" in row order and return its 1-based (row, seat) position.
 #
 
 from data import CHART, EVENTS, SHOWS
@@ -11,7 +12,12 @@ from data import CHART, EVENTS, SHOWS
 # -------- Level 1 --------
 # Every open seat, as a list of (row, seat).
 def open_seats(chart):
-    return None
+    seats = []
+    for row_index, row in enumerate(chart, start=1):
+        for seat_index, seat in enumerate(row, start=1):
+            if seat == "O":
+                seats.append((row_index, seat_index))
+    return seats
 
 
 # -------- Level 2 --------
