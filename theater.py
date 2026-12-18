@@ -3,7 +3,7 @@
 # Work in order: Level 1 first, then 2, 3, 4, 5. Run "python check.py" any time.
 #
 # My plan:
-# Find each "O" in row order and return its 1-based (row, seat) position.
+# Find open group seats, choose the best spot, manage bookings, and plan across shows.
 #
 
 from data import CHART, EVENTS, SHOWS
@@ -19,12 +19,22 @@ def open_seats(chart):
                 seats.append((row_index, seat_index))
     return seats
 
-
 # -------- Level 2 --------
 # Every way to seat `size` people side by side in one row.
 # Each way is a list of (row, seat).
 def all_spots(chart, size):
-    return None
+    spots = [] #empty list
+    if size <= 0:
+        return spots #returns empty list for negatives or zero
+
+    for row_index, row in enumerate(chart, start=1): #visits each row
+        for start in range(len(row) - size + 1): #iterates through possible starting positions
+            if all(seat == "O" for seat in row[start:start + size]): #checks if all seats in the range are open
+                spot = []
+                for seat_index in range(start, start + size):
+                    spot.append((row_index, seat_index + 1))
+                spots.append(spot)
+    return spots
 
 
 # -------- Level 3 --------
