@@ -163,8 +163,76 @@ def run_night(chart, events):
 
 # -------- Level 5 --------
 # One spot per show for a group that stays all night, with the fewest moves.
+#
+# What it does: picks a spot for the group at every show so they move as few
+# times as possible, using total distance from the middle to break ties.
+# Why not just take the best spot at each show? The best spot now might force
+# a move later. With SHOWS and a group of 2 that greedy idea moves 3 times,
+# but the right plan moves only once.
+# How: go show by show and, for every spot the group could sit in at that show,
+# remember the cheapest way to end up there. The cost of a plan is the pair
+# (moves, total distance), compared like Level 3's score: fewer moves first,
+# then smaller distance.
+#   - At the first show, each spot costs (0 moves, its distance).
+#   - At each later show, a spot's cost is the cheapest previous spot's cost,
+#     plus 1 move if the spot changed, plus this spot's distance.
+#   - Each spot also remembers which previous spot it came from, so at the end
+#     we can start from the cheapest final spot and walk back to show 1.
+# Keeping only the cheapest way into each spot is safe because what happens
+# later depends only on where the group sits now, not how they got there.
+
+# Every spot at this show that follows the space rule, as a dictionary of
+# leftmost (row, seat) -> distance from the middle.
+def spaced_spots(chart, size):
+    spots = {}
+    for spot in all_spots(chart, size):  # reuse Level 2
+        row, start = spot[0]
+        end = spot[-1][1]
+        if has_space(chart[row - 1], start, end):  # reuse Level 3
+            spots[(row, start)] = distance(chart, row, start, size)
+    return spots
+
+
 def marathon_plan(shows, size):
-    return None
+    if not shows:
+        return []
+
+    # For the current show: spot -> (moves, total distance) of the cheapest
+    # plan that ends in that spot.
+    cost = {}
+    # came_from[i][spot] is the spot used at show i-1 in that cheapest plan.
+    came_from = []
+
+    for i, (_, chart) in enumerate(shows):  # the show time isn't needed
+        spots = spaced_spots(chart, size)
+        if not spots:
+            return None  # this show has no spot for the group at all
+
+        new_cost = {}
+        links = {}
+        for spot, dist in spots.items():
+            if i == 0:
+                new_cost[spot] = (0, dist)  # first show: no moves yet
+                links[spot] = None
+                continue
+            # Try arriving from every spot used at the previous show.
+            for prev, (moves, total) in cost.items():
+                moved = 0 if prev == spot else 1
+                option = (moves + moved, total + dist)
+                if spot not in new_cost or option < new_cost[spot]:
+                    new_cost[spot] = option
+                    links[spot] = prev
+        cost = new_cost
+        came_from.append(links)
+
+    # Start from the cheapest spot at the last show and follow the links back.
+    spot = min(cost, key=lambda s: cost[s])
+    plan = []
+    for i in range(len(shows) - 1, -1, -1):
+        plan.append(spot)
+        spot = came_from[i][spot]
+    plan.reverse()  # we built it last show first
+    return plan
 
 
 if __name__ == "__main__":
