@@ -42,7 +42,6 @@ def all_spots(chart, size):
     spots = [] #empty list
     if size <= 0:
         return spots #returns empty list for negatives or zero
-
     for row_index, row in enumerate(chart, start=1): #visits each row
         for start in range(len(row) - size + 1): #iterates through possible starting positions
             if all(seat == "O" for seat in row[start:start + size]): #checks if all seats in the range are open
@@ -56,8 +55,47 @@ def all_spots(chart, size):
 # -------- Level 3 --------
 # The (row, seat) of the leftmost seat of the best spot, or None.
 # The README has the space rule, the distance rule and the tie rules.
+#
+# What it does: out of every spot from Level 2, keeps only the ones with space
+# around them, then picks the one closest to the middle of the theater.
+# How: two helpers below handle the space rule and the distance rule. Each spot
+# gets a "score" (distance, -row, seat) and the smallest score wins:
+#   - smaller distance wins first,
+#   - on a tie, -row is smaller for a bigger row, so the row further from the
+#     screen wins,
+#   - on another tie, the smaller seat number (further left) wins.
+# Python compares tuples one item at a time, which applies the rules in order.
+
+# True if the group in `row_text` from seat `start` to seat `end` (numbered from
+# 1) has an empty seat or a wall on both sides.
+def has_space(row_text, start, end):
+    left_ok = start == 1 or row_text[start - 2] == "O"  # seat start-1, as a 0-based index
+    right_ok = end == len(row_text) or row_text[end] == "O"  # seat end+1, as a 0-based index
+    return left_ok and right_ok
+
+
+# How far a group is from the middle of the theater: rows from the middle row
+# plus seats from the middle of its row. Middles can be halves, like 2.5.
+def distance(chart, row, start, size):
+    middle_row = (len(chart) + 1) / 2  # 5 rows -> 3, 4 rows -> 2.5
+    middle_seat = (len(chart[row - 1]) + 1) / 2  # 9 seats -> 5, 4 seats -> 2.5
+    group_middle = start + (size - 1) / 2  # seats 3 and 4 -> 3.5
+    return abs(row - middle_row) + abs(group_middle - middle_seat)
+
+
 def best_spot(chart, size):
-    return None
+    best = None  # leftmost (row, seat) of the best spot so far
+    best_score = None
+    for spot in all_spots(chart, size):  # reuse Level 2
+        row, start = spot[0]  # leftmost seat of the group
+        end = spot[-1][1]  # rightmost seat number of the group
+        if not has_space(chart[row - 1], start, end):
+            continue  # skip spots squeezed against a taken seat
+        score = (distance(chart, row, start, size), -row, start)
+        if best_score is None or score < best_score:
+            best = (row, start)
+            best_score = score
+    return best
 
 
 # -------- Level 4 --------
