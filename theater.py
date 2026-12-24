@@ -101,8 +101,64 @@ def best_spot(chart, size):
 # -------- Level 4 --------
 # Run a night of bookings and cancellations.
 # Returns (final_chart, seated, waitlist).
+#
+# What it does: plays the night's events in order, seating groups, freeing
+# seats on cancellations and giving freed seats to the waitlist.
+# How: the chart is copied into a list of lists, one list of seat marks per
+# row, because Python strings can't be changed in place. Lists can, so seats
+# can be switched between "O" and "X". The original chart is never touched.
+# Three things are tracked:
+#   seated   - name -> (row, seat) of the leftmost seat of their spot
+#   sizes    - name -> group size, needed to free seats or seat waitlisters later
+#   waitlist - names waiting, in the order they asked
+# At the end the rows are joined back into strings.
+
+# Mark `size` seats in a row as `mark` ("X" to book them, "O" to free them),
+# starting from the leftmost seat (row, seat).
+def set_seats(seats, row, seat, size, mark):
+    for s in range(seat, seat + size):
+        seats[row - 1][s - 1] = mark  # numbers start at 1, list indexes at 0
+
+
+# Give the group its best spot if there is one. Returns True if they got seats.
+def try_to_seat(seats, seated, name, size):
+    spot = best_spot(seats, size)  # reuse Level 3; it works on lists too
+    if spot is None:
+        return False
+    row, seat = spot
+    set_seats(seats, row, seat, size, "X")
+    seated[name] = spot
+    return True
+
+
 def run_night(chart, events):
-    return None
+    seats = [list(row) for row in chart]  # a copy we're allowed to change
+    seated = {}
+    sizes = {}
+    waitlist = []
+
+    for event in events:
+        if event[0] == "book":
+            _, name, size = event
+            sizes[name] = size
+            if not try_to_seat(seats, seated, name, size):
+                waitlist.append(name)  # no room: wait at the end of the line
+
+        elif event[0] == "cancel":
+            name = event[1]
+            if name in waitlist:
+                waitlist.remove(name)  # never had seats, so nothing opens up
+            elif name in seated:
+                row, seat = seated.pop(name)
+                set_seats(seats, row, seat, sizes[name], "O")
+                # Seats opened: go through the waitlist once, in order.
+                # Loop over a copy so removing names doesn't skip anyone.
+                for waiting in list(waitlist):
+                    if try_to_seat(seats, seated, waiting, sizes[waiting]):
+                        waitlist.remove(waiting)
+
+    final_chart = ["".join(row) for row in seats]  # back to strings
+    return final_chart, seated, waitlist
 
 
 # -------- Level 5 --------
