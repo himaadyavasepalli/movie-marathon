@@ -11,17 +11,33 @@ from data import CHART, EVENTS, SHOWS
 
 # -------- Level 1 --------
 # Every open seat, as a list of (row, seat).
+#
+# What it does: looks at every seat in the theater and collects the ones that
+# are open ("O"), returning their positions as (row, seat) pairs.
+# How: the chart is a list of rows, and each row is a sequence of seat marks.
+# Two nested loops walk row by row, then seat by seat. enumerate(..., start=1)
+# numbers rows and seats from 1 (like real theater seats) instead of from 0.
+# Results come out in reading order: row 1 left to right, then row 2, and so on.
 def open_seats(chart):
-    seats = []
-    for row_index, row in enumerate(chart, start=1):
-        for seat_index, seat in enumerate(row, start=1):
-            if seat == "O":
+    seats = []  # collects the (row, seat) of each open seat
+    for row_index, row in enumerate(chart, start=1):  # each row, numbered from 1
+        for seat_index, seat in enumerate(row, start=1):  # each seat in that row, numbered from 1
+            if seat == "O":  # "O" means the seat is open
                 seats.append((row_index, seat_index))
     return seats
 
 # -------- Level 2 --------
 # Every way to seat `size` people side by side in one row.
 # Each way is a list of (row, seat).
+#
+# What it does: finds every block of `size` open seats that sit next to each
+# other in the same row. Blocks may overlap: in a row of 4 open seats, a group
+# of 3 has 2 possible spots (seats 1-3 and seats 2-4).
+# How: a "sliding window" of width `size` moves across each row one seat at a
+# time. The last valid start is len(row) - size, so the window never runs past
+# the end of the row. If every seat in the window is "O", the window's seats
+# are turned into a list of (row, seat) pairs (seat numbers shifted by +1, since
+# Python counts from 0 but seats count from 1) and added to the results.
 def all_spots(chart, size):
     spots = [] #empty list
     if size <= 0:
