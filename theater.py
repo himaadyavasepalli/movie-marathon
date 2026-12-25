@@ -17,7 +17,7 @@ from data import CHART, EVENTS, SHOWS
 # chart = list of rows 
 # each row = a sequence of seats
 # Two nested loops walk row by row, then seat by seat
-# numbers rows and seats from 1 (like real theater seats) instead of from 0.
+# enumerate(..., start=1) numbers rows and seats from 1 (like real theater seats) instead of from 0.
 def open_seats(chart):
     seats = []  # collects the (row, seat) of each open seat
     for row_index, row in enumerate(chart, start=1):  # each row, numbered from 1
@@ -32,7 +32,7 @@ def open_seats(chart):
 # What it does: finds every block of `size` open seats that sit next to each other in the same row.
 # Blocks may overlap
 # How: a "sliding window" of width `size` moves across each row one seat at a time. 
-# The last valid start is len(row) - size, so the window never runs past the end of the row.
+# The last valid first_seat is len(row) - size, so the window never runs past the end of the row.
 # If every seat in the window is "O", the window's seats
 # are turned into a list of (row, seat) pairs (seat numbers shifted by +1, since
 # Python counts from 0 but seats count from 1) and added to the results.
@@ -40,12 +40,12 @@ def all_spots(chart, size):
     spots = [] #empty list
     if size <= 0:
         return spots #returns empty list for negatives or zero
-    for row_index, row in enumerate(chart, start=1): #visits each row #this start is different than the next few lines
-        for start in range(len(row) - size + 1): #iterates through possible starting positions
-            if all(seat == "O" for seat in row[start:start + size]): #checks if all seats in the range are open
+    for row_index, row in enumerate(chart, start=1): #visits each row; start=1 is enumerate's setting, not the first_seat variable below
+        for first_seat in range(len(row) - size + 1): #iterates through possible starting positions
+            if all(seat == "O" for seat in row[first_seat:first_seat + size]): #checks if all seats in the range are open
                 spot = []  
-                for seat_index in range(start, start + size):
-                    spot.append((row_index, seat_index + 1)) #collects first open spot and adds it to the end of the list
+                for seat_index in range(first_seat, first_seat + size):
+                    spot.append((row_index, seat_index + 1)) #adds each seat of this spot as (row, seat)
                 spots.append(spot)
     return spots
 
