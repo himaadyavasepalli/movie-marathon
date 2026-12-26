@@ -10,6 +10,7 @@ from data import CHART, EVENTS, SHOWS
 
 
 # -------- Level 1 -------- 
+# Title: Open seats
 # Every open seat, as a list of (row, seat).
 #
 # What it does: looks at every seat in the theater and collects the ones that
@@ -17,7 +18,7 @@ from data import CHART, EVENTS, SHOWS
 # chart = list of rows 
 # each row = a sequence of seats
 # Two nested loops walk row by row, then seat by seat
-# enumerate(..., start=1) numbers rows and seats from 1 (like real theater seats) instead of from 0.
+# numbers rows and seats from 1 (like real theater seats) instead of from 0.
 def open_seats(chart):
     seats = []  # collects the (row, seat) of each open seat
     for row_index, row in enumerate(chart, start=1):  # each row, numbered from 1
@@ -27,12 +28,13 @@ def open_seats(chart):
     return seats
 
 # -------- Level 2 -------- 
+# Title: Seats together
 # Every way to seat `size` people side by side in one row.
 # Each way is a list of (row, seat).
 # What it does: finds every block of `size` open seats that sit next to each other in the same row.
 # Blocks may overlap
 # How: a "sliding window" of width `size` moves across each row one seat at a time. 
-# The last valid first_seat is len(row) - size, so the window never runs past the end of the row.
+# The last valid start is len(row) - size, so the window never runs past the end of the row.
 # If every seat in the window is "O", the window's seats
 # are turned into a list of (row, seat) pairs (seat numbers shifted by +1, since
 # Python counts from 0 but seats count from 1) and added to the results.
@@ -40,17 +42,18 @@ def all_spots(chart, size):
     spots = [] #empty list
     if size <= 0:
         return spots #returns empty list for negatives or zero
-    for row_index, row in enumerate(chart, start=1): #visits each row; start=1 is enumerate's setting, not the first_seat variable below
-        for first_seat in range(len(row) - size + 1): #iterates through possible starting positions
-            if all(seat == "O" for seat in row[first_seat:first_seat + size]): #checks if all seats in the range are open
+    for row_index, row in enumerate(chart, start=1): #visits each row #this start is different than the next few lines
+        for start in range(len(row) - size + 1): #iterates through possible starting positions
+            if all(seat == "O" for seat in row[start:start + size]): #checks if all seats in the range are open
                 spot = []  
-                for seat_index in range(first_seat, first_seat + size):
-                    spot.append((row_index, seat_index + 1)) #adds each seat of this spot as (row, seat)
+                for seat_index in range(start, start + size):
+                    spot.append((row_index, seat_index + 1)) #collects first open spot and adds it to the end of the list
                 spots.append(spot)
     return spots
 
 
 # -------- Level 3 --------
+# Title: Best spot
 # The (row, seat) of the leftmost seat of the best spot, or None.
 # What it does: out of every spot from Level 2, keeps the ones with space around them 
 # then closest to the middle of the theater.
@@ -79,27 +82,25 @@ def distance(chart, row, start, size):
 def best_spot(chart, size):
     best = None  # leftmost (row, seat) of the best spot so far
     best_score = None
-    for spot in all_spots(chart, size):  # reuse Level 2
+    for spot in all_spots(chart, size):  # goes thru every spot that fits (throwback to level 2)
         row, start = spot[0]  # leftmost seat of the group
         end = spot[-1][1]  # rightmost seat number of the group
         if not has_space(chart[row - 1], start, end):
             continue  # skip spots squeezed against a taken seat
         score = (distance(chart, row, start, size), -row, start)
-        if best_score is None or score < best_score:
+        if best_score is None or score < best_score: #if this spot is better than the current best, update best and best_score
             best = (row, start)
             best_score = score
     return best
 
 
 # -------- Level 4 --------
+# Title: Run the night
 # Run a night of bookings and cancellations.
-# Returns (final_chart, seated, waitlist).
-#
-# What it does: plays the night's events in order, seating groups, freeing
-# seats on cancellations and giving freed seats to the waitlist.
-# How: the chart is copied into a list of lists, one list of seat marks per
-# row, because Python strings can't be changed in place. Lists can, so seats
-# can be switched between "O" and "X". The original chart is never touched.
+# Returns (final_chart, seated, waitlist)
+# What it does: seating groups, freeing seats on cancellations and giving freed seats to the waitlist.
+# How: the chart is copied into a list of lists, one list of seat marks per row, because Python strings can't be changed in place. 
+# Lists can, so seats can be switched between "O" and "X". The original chart is never touched.
 # Three things are tracked:
 #   seated   - name -> (row, seat) of the leftmost seat of their spot
 #   sizes    - name -> group size, needed to free seats or seat waitlisters later
@@ -155,17 +156,16 @@ def run_night(chart, events):
 
 
 # -------- Level 5 --------
+# Title: The whole marathon
 # One spot per show for a group that stays all night, with the fewest moves.
 #
 # What it does: picks a spot for the group at every show so they move as few
 # times as possible, using total distance from the middle to break ties.
-# Why not just take the best spot at each show? The best spot now might force
-# a move later. With SHOWS and a group of 2 that greedy idea moves 3 times,
-# but the right plan moves only once.
-# How: go show by show and, for every spot the group could sit in at that show,
-# remember the cheapest way to end up there. The cost of a plan is the pair
-# (moves, total distance), compared like Level 3's score: fewer moves first,
-# then smaller distance.
+# Why not just take the best spot at each show? The best spot now might force a move later. 
+# With SHOWS and a group of 2 that greedy idea moves 3 times, but the right plan moves only once.
+# How: go show by show and, for every spot the group could sit in at that show, remember the cheapest way to end up there.
+# The cost of a plan is the pair(moves, total distance), 
+# compared like Level 3's score: fewer moves first,then smaller distance.
 #   - At the first show, each spot costs (0 moves, its distance).
 #   - At each later show, a spot's cost is the cheapest previous spot's cost,
 #     plus 1 move if the spot changed, plus this spot's distance.
@@ -230,4 +230,8 @@ def marathon_plan(shows, size):
 
 if __name__ == "__main__":
     # Try your functions here.
-    print(open_seats(CHART))
+    print(open_seats(CHART))          # Level 1
+    print(all_spots(CHART, 2))        # Level 2
+    print(best_spot(CHART, 2))        # Level 3
+    print(run_night(CHART, EVENTS))   # Level 4
+    print(marathon_plan(SHOWS, 2))    # Level 5
